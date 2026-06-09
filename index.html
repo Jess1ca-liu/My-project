@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VibeMatch AI - 真實世界四維度聯動系統 (校正版)</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #0b0f19; color: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none; width: 18px; height: 18px;
+            border-radius: 50%; background: #10b981; cursor: pointer; box-shadow: 0 0 10px #10b981;
+        }
+    </style>
+</head>
+<body class="min-h-screen py-8 px-4 flex flex-col items-center">
+
+    <div class="max-w-2xl w-full bg-[#111827] border border-gray-800 rounded-2xl shadow-2xl p-6 md:p-8">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-black bg-gradient-to-r from-emerald-400 to-teal-400 bg-clip-text text-transparent mb-2">
+                <i class="fa-solid fa-compact-disc text-emerald-400 mr-2"></i>VibeMatch AI
+            </h1>
+            <p class="text-gray-400 text-sm">100% 真實歌曲對齊 · 四大操縱變因即時權重交叉演算</p>
+        </div>
+
+        <div class="space-y-6">
+            <div>
+                <label class="block text-emerald-400 font-bold mb-2 text-sm tracking-wider"><i class="fa-solid fa-guitar mr-2"></i>1. 核心偏好曲風 (變因一：風格基底)</label>
+                <div class="flex flex-wrap gap-2" id="genre-container"></div>
+            </div>
+
+            <div>
+                <label class="block text-emerald-400 font-bold mb-3 text-sm tracking-wider"><i class="fa-solid fa-seedling mr-2"></i>2. 參考音樂種子 (變因二：歌手基因與語系渲染)</label>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="seed-container"></div>
+            </div>
+
+            <div>
+                <label class="block text-emerald-400 font-bold mb-3 text-sm tracking-wider"><i class="fa-solid fa-cloud mr-2"></i>3. 當前情境條件 (變因三：情境氛圍加權)</label>
+                <div class="flex flex-wrap gap-2" id="context-container"></div>
+            </div>
+
+            <div>
+                <div class="flex justify-between items-center mb-2">
+                    <label class="block text-emerald-400 font-bold text-sm tracking-wider"><i class="fa-solid fa-bolt mr-2"></i>4. 能量節奏 (變因四：決定歌曲快慢與重拍力道)</label>
+                    <span class="text-xs bg-gray-800 text-gray-300 px-2 py-0.5 rounded-full" id="energy-val">50% (中等節奏)</span>
+                </div>
+                <input type="range" id="energy-slider" min="0" max="100" value="50" class="w-full h-2 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+            </div>
+
+            <button id="submit-btn" class="w-full mt-4 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg transform active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-network-wired"></i> 執行四維度真曲矩陣計算
+            </button>
+        </div>
+
+        <div id="result-section" class="hidden mt-8 pt-8 border-t border-gray-800 space-y-6">
+            <div class="bg-gradient-to-br from-gray-900 to-slate-900 p-5 rounded-xl border border-gray-800 shadow-inner">
+                <h3 class="text-emerald-400 font-bold text-sm mb-3"><i class="fa-solid fa-brain mr-2"></i>【動態過濾報告】200字核心偏好深度分析</h3>
+                <p id="result-analysis" class="text-gray-300 text-sm leading-relaxed text-justify tracking-wide"></p>
+            </div>
+
+            <div>
+                <h3 class="text-gray-400 font-bold text-sm tracking-wider mb-3"><i class="fa-solid fa-list-music mr-2"></i>最終精選極致契合歌單 (歌手絕對不重複之真實神曲)</h3>
+                <div id="playlist-container" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const genres = ['流行 Pop', '搖滾 Rock', 'City Pop / 復古', '嘻哈饒舌', 'R&B / 靈魂', '另類獨立 Indie'];
+
+        const seeds = [
+            { id: 'jay', name: '周杰倫', lang: 'zh' },
+            { id: 'wubai', name: '伍佰 & China Blue', lang: 'zh' },
+            { id: 'taylor', name: 'Taylor Swift', lang: 'en' },
+            { id: 'post', name: 'Post Malone', lang: 'en' },
+            { id: 'sunset', name: '落日飛車', lang: 'mixed' },
+            { id: 'teddy', name: 'Teddy Swims', lang: 'en' }
+        ];
+
+        const contexts = [
+            { name: '📚 工作讀書', vibe: '放鬆專注', desc: '需要高度沉浸與尋求內心平靜的安定階段' },
+            { name: '💪 健身運動', vibe: '高燃炸裂', desc: '渴望感官極致釋放與高燃動力的爆發階段' },
+            { name: '🍷 一人微醺', vibe: '深夜性感', desc: '追求都市慵懶儀式感與深夜浪漫的私密階段' },
+            { name: '💔 失戀療傷', vibe: '傷感共鳴', desc: '需要情感宣洩與強烈靈魂共鳴的療傷階段' }
+        ];
+
+        // 🌟 100% 全真實世界歌曲庫 (已校正歌手與歌名顛倒、錯字問題)
+        const realSongsDatabase = [
+            // 周杰倫
+            { title: "晴天", artist: "周杰倫", genre: "流行 Pop", seed: "jay", context: "📚 工作讀書", energyMin: 30, energyMax: 70, bpm: 96 },
+            { title: "七里香", artist: "周杰倫", genre: "流行 Pop", seed: "jay", context: "🍷 一人微醺", energyMin: 40, energyMax: 75, bpm: 94 },
+            { title: "以父之名", artist: "周杰倫", genre: "嘻哈饒舌", seed: "jay", context: "🍷 一人微醺", energyMin: 50, energyMax: 80, bpm: 84 },
+            { title: "雙截棍", artist: "周杰倫", genre: "搖滾 Rock", seed: "jay", context: "💪 健身運動", energyMin: 75, energyMax: 100, bpm: 119 },
+            { title: "軌跡", artist: "周杰倫", genre: "流行 Pop", seed: "jay", context: "💔 失戀療傷", energyMin: 0, energyMax: 45, bpm: 78 },
+            { title: "愛在西元前", artist: "周杰倫", genre: "R&B / 靈魂", seed: "jay", context: "📚 工作讀書", energyMin: 40, energyMax: 75, bpm: 94 },
+            { title: "擱淺", artist: "周杰倫", genre: "流行 Pop", seed: "jay", context: "💔 失戀療傷", energyMin: 10, energyMax: 50, bpm: 76 },
+            { title: "反方向的鐘", artist: "周杰倫", genre: "R&B / 靈魂", seed: "jay", context: "📚 工作讀書", energyMin: 35, energyMax: 65, bpm: 88 },
+            
+            // 伍佰 & China Blue
+            { title: "挪威的森林", artist: "伍佰 & China Blue", genre: "搖滾 Rock", seed: "wubai", context: "🍷 一人微醺", energyMin: 30, energyMax: 70, bpm: 124 },
+            { title: "妳是我的花朵", artist: "伍佰 & China Blue", genre: "搖滾 Rock", seed: "wubai", context: "💪 健身運動", energyMin: 70, energyMax: 100, bpm: 130 },
+            { title: "浪人情歌", artist: "伍佰 & China Blue", genre: "搖滾 Rock", seed: "wubai", context: "💔 失戀療傷", energyMin: 10, energyMax: 55, bpm: 82 },
+            { title: "樹枝孤鳥", artist: "伍佰 & China Blue", genre: "搖滾 Rock", seed: "wubai", context: "💪 健身運動", energyMin: 75, energyMax: 100, bpm: 142 },
+            { title: "最後一次", artist: "伍佰 & China Blue", genre: "搖滾 Rock", seed: "wubai", context: "💔 失戀療傷", energyMin: 20, energyMax: 60, bpm: 90 },
+
+            // Taylor Swift
+            { title: "Cruel Summer", artist: "Taylor Swift", genre: "流行 Pop", seed: "taylor", context: "💪 健身運動", energyMin: 65, energyMax: 100, bpm: 170 },
+            { title: "Blank Space", artist: "Taylor Swift", genre: "流行 Pop", seed: "taylor", context: "🍷 一人微醺", energyMin: 50, energyMax: 85, bpm: 96 },
+            { title: "Cardigan", artist: "Taylor Swift", genre: "另類獨立 Indie", seed: "taylor", context: "📚 工作讀書", energyMin: 0, energyMax: 40, bpm: 130 },
+            { title: "Willow", artist: "Taylor Swift", genre: "另類獨立 Indie", seed: "taylor", context: "📚 工作讀書", energyMin: 10, energyMax: 45, bpm: 81 },
+            { title: "Style", artist: "Taylor Swift", genre: "City Pop / 復古", seed: "taylor", context: "🍷 一人微醺", energyMin: 55, energyMax: 85, bpm: 95 },
+            { title: "Exile", artist: "Taylor Swift feat. Bon Iver", genre: "另類獨立 Indie", seed: "taylor", context: "💔 失戀療傷", energyMin: 0, energyMax: 40, bpm: 76 },
+
+            // Post Malone
+            { title: "Circles", artist: "Post Malone", genre: "流行 Pop", seed: "post", context: "📚 工作讀書", energyMin: 40, energyMax: 75, bpm: 120 },
+            { title: "Sunflower", artist: "Post Malone & Swae Lee", genre: "流行 Pop", seed: "post", context: "📚 工作讀書", energyMin: 45, energyMax: 75, bpm: 90 },
+            { title: "Rockstar", artist: "Post Malone feat. 21 Savage", genre: "嘻哈饒舌", seed: "post", context: "🍷 一人微醺", energyMin: 50, energyMax: 85, bpm: 160 },
+            { title: "Congratulations", artist: "Post Malone", genre: "嘻哈饒舌", seed: "post", context: "💪 健身運動", energyMin: 65, energyMax: 100, bpm: 123 },
+            { title: "I Fall Apart", artist: "Post Malone", genre: "嘻哈饒舌", seed: "post", context: "💔 失戀療傷", energyMin: 20, energyMax: 60, bpm: 115 },
+            { title: "Chemical", artist: "Post Malone", genre: "流行 Pop", seed: "post", context: "💪 健身運動", energyMin: 70, energyMax: 100, bpm: 170 },
+
+            // 落日飛車
+            { title: "My Jinji", artist: "落日飛車", genre: "City Pop / 復古", seed: "sunset", context: "🍷 一人微醺", energyMin: 20, energyMax: 60, bpm: 125 },
+            { title: "Slow", artist: "落日飛車", genre: "City Pop / 復古", seed: "sunset", context: "📚 工作讀書", energyMin: 10, energyMax: 50, bpm: 85 },
+            { title: "Summum Bonum", artist: "落日飛車", genre: "City Pop / 復古", seed: "sunset", context: "🍷 一人微醺", energyMin: 25, energyMax: 65, bpm: 79 },
+            { title: "Vanilla", artist: "落日飛車", genre: "另類獨立 Indie", seed: "sunset", context: "📚 工作讀書", energyMin: 0, energyMax: 40, bpm: 112 },
+
+            // Teddy Swims & 西洋 R&B
+            { title: "Lose Control", artist: "Teddy Swims", genre: "R&B / 靈魂", seed: "teddy", context: "🍷 一人微醺", energyMin: 40, energyMax: 80, bpm: 120 },
+            { title: "The Door", artist: "Teddy Swims", genre: "R&B / 靈魂", seed: "teddy", context: "💪 健身運動", energyMin: 65, energyMax: 95, bpm: 146 },
+            { title: "Bad Dreams", artist: "Teddy Swims", genre: "R&B / 靈魂", seed: "teddy", context: "🍷 一人微醺", energyMin: 50, energyMax: 85, bpm: 110 },
+            { title: "Too Sweet", artist: "Hozier", genre: "R&B / 靈魂", seed: "teddy", context: "🍷 一人微醺", energyMin: 50, energyMax: 80, bpm: 117 },
+            { title: "Leave The Door Open", artist: "Silk Sonic", genre: "R&B / 靈魂", seed: "teddy", context: "📚 工作讀書", energyMin: 20, energyMax: 60, bpm: 82 },
+            { title: "Die With A Smile", artist: "Bruno Mars & Lady Gaga", genre: "流行 Pop", seed: "teddy", context: "💔 失戀療傷", energyMin: 35, energyMax: 75, bpm: 95 },
+
+            // 跨歌手大水池 (已修正：Cigarettes After Sex / deca joins)
+            { title: "Blinding Lights", artist: "The Weeknd", genre: "流行 Pop", seed: "post", context: "💪 健身運動", energyMin: 70, energyMax: 100, bpm: 171 },
+            { title: "As It Was", artist: "Harry Styles", genre: "流行 Pop", seed: "taylor", context: "📚 工作讀書", energyMin: 40, energyMax: 75, bpm: 174 },
+            { title: "Flowers", artist: "Miley Cyrus", genre: "流行 Pop", seed: "taylor", context: "🍷 一人微醺", energyMin: 45, energyMax: 75, bpm: 118 },
+            { title: "Stay", artist: "The Kid LAROI & Justin Bieber", genre: "流行 Pop", seed: "post", context: "💪 健身運動", energyMin: 65, energyMax: 95, bpm: 170 },
+            
+            { title: "Do I Wanna Know?", artist: "Arctic Monkeys", genre: "搖滾 Rock", seed: "post", context: "🍷 一人微醺", energyMin: 40, energyMax: 75, bpm: 85 },
+            { title: "Believer", artist: "Imagine Dragons", genre: "搖滾 Rock", seed: "wubai", context: "💪 健身運動", energyMin: 75, energyMax: 100, bpm: 125 },
+            { title: "Yellow", artist: "Coldplay", genre: "搖滾 Rock", seed: "sunset", context: "📚 工作讀書", energyMin: 30, energyMax: 65, bpm: 87 },
+            { title: "山海", artist: "草東沒有派對", genre: "搖滾 Rock", seed: "wubai", context: "💔 失戀療傷", energyMin: 50, energyMax: 95, bpm: 110 },
+            { title: "浪流連", artist: "茄子蛋", genre: "搖滾 Rock", seed: "wubai", context: "🍷 一人微醺", energyMin: 30, energyMax: 70, bpm: 84 },
+
+            { title: "Plastic Love", artist: "Mariya Takeuchi", genre: "City Pop / 復古", seed: "sunset", context: "🍷 一人微醺", energyMin: 40, energyMax: 70, bpm: 112 },
+            { title: "Flyday Chinatown", artist: "Yasuha", genre: "City Pop / 復古", seed: "sunset", context: "💪 健身運動", energyMin: 60, energyMax: 90, bpm: 122 },
+            { title: "夏日漱石", artist: "橘子海", genre: "City Pop / 復古", seed: "sunset", context: "📚 工作讀書", energyMin: 30, energyMax: 65, bpm: 120 },
+            { title: "浴室", artist: "deca joins", genre: "City Pop / 復古", seed: "jay", context: "🍷 一人微醺", energyMin: 15, energyMax: 55, bpm: 85 },
+
+            { title: "HUMBLE.", artist: "Kendrick Lamar", genre: "嘻哈饒舌", seed: "post", context: "💪 健身運動", energyMin: 70, energyMax: 100, bpm: 150 },
+            { title: "SICKO MODE", artist: "Travis Scott", genre: "嘻哈饒舌", seed: "post", context: "💪 健身運動", energyMin: 75, energyMax: 100, bpm: 155 },
+            { title: "Without Me", artist: "Eminem", genre: "嘻哈饒舌", seed: "jay", context: "💪 健身運動", energyMin: 70, energyMax: 100, bpm: 112 },
+            { title: "伯父", artist: "瘦子E.SO", genre: "嘻哈饒舌", seed: "jay", context: "🍷 一人微醺", energyMin: 40, energyMax: 75, bpm: 92 },
+
+            { title: "Redbone", artist: "Childish Gambino", genre: "R&B / 靈魂", seed: "teddy", context: "🍷 一人微醺", energyMin: 30, energyMax: 70, bpm: 160 },
+            { title: "Best Part", artist: "Daniel Caesar", genre: "R&B / 靈魂", seed: "sunset", context: "📚 工作讀書", energyMin: 10, energyMax: 45, bpm: 75 },
+            { title: "Kill Bill", artist: "SZA", genre: "R&B / 靈魂", seed: "taylor", context: "💔 失戀療傷", energyMin: 35, energyMax: 70, bpm: 89 },
+            { title: "Snooze", artist: "SZA", genre: "R&B / 靈魂", seed: "post", context: "🍷 一人微醺", energyMin: 30, energyMax: 65, bpm: 93 },
+
+            { title: "Beautiful Things", artist: "Benson Boone", genre: "另類獨立 Indie", seed: "teddy", context: "💔 失戀療傷", energyMin: 50, energyMax: 90, bpm: 105 },
+            { title: "Another Love", artist: "Tom Odell", genre: "另類獨立 Indie", seed: "wubai", context: "💔 失戀療傷", energyMin: 40, energyMax: 85, bpm: 123 },
+            { title: "Video Games", artist: "Lana Del Rey", genre: "另類獨立 Indie", seed: "taylor", context: "🍷 一人微醺", energyMin: 10, energyMax: 45, bpm: 112 },
+            { title: "Apocalypse", artist: "Cigarettes After Sex", genre: "另類獨立 Indie", seed: "sunset", context: "📚 工作讀書", energyMin: 0, energyMax: 40, bpm: 94 }
+        ];
+
+        const genrePsychology = {
+            '流行 Pop': '你是一個情感流暢、熱愛與世界保持同頻脈動的人。流行樂那無可挑剔的副歌旋律與精準的現代編曲，最能直擊你的情感核心。你擅長在主流的節奏中找到共鳴，這反映了你積極、開朗且具備高度社交直覺的性格。',
+            '搖滾 Rock': '在你的骨子裡，隱藏著一股渴望突破常規、釋放壓抑的巨大能量。選擇搖滾樂，說明你對樂器原始的顆粒感、電吉他的破音與爵士鼓的重拍有著強烈共鳴。你排斥虛無飄渺的鋪陳，更喜歡直白、具備力量感的靈魂吶喊。',
+            'City Pop / 復古': '你是一個無可救藥的浪漫主義者，靈魂裡寄居著對黃金年代的鄉愁。City Pop 那種揉合了都市霓虹、海灘微風與復古薩克斯風的迷幻編曲，最能擊中你的審美內核。你喜歡在微醺的律動中尋找一絲輕盈與慵懶。',
+            '嘻哈饒舌': '你擁有極強的節奏感與對文字張力的敏銳度。嘻哈饒舌的重低音節奏（Bass）與強烈的重拍流動，是你的精神解藥。你喜歡音樂中帶著自信、態度以及對現實世界的深刻刻畫。',
+            'R&B / 靈魂': '你內心深處擁有極高敏銳度的情感觸覺。選擇 R&B 與靈魂樂，代表你渴望音樂在耳邊細膩摩擦的絲滑感，與人聲最真實的顫音共鳴。你討厭粗製濫造的生硬節奏，更崇尚具備藍調和聲與豐富情感厚度的編排。',
+            '另類獨立 Indie': '你擁有極其獨特、不願隨波逐流的獨立審美靈魂。另類獨立（Indie）音樂那種不按常理出牌的編曲、獨特的器樂實驗性以及帶有詩意的歌詞，最能引起你的共鳴。在性格上，你追求自由且帶有文藝氣質。'
+        };
+
+        let selectedGenre = 'R&B / 靈魂';
+        let selectedSeedId = 'teddy';
+        let selectedContextName = '🍷 一人微醺';
+
+        function initUI() {
+            const genreContainer = document.getElementById('genre-container');
+            genres.forEach(g => {
+                const btn = document.createElement('button');
+                btn.className = `px-3 py-1.5 rounded-lg border text-xs cursor-pointer transition-all ${g === selectedGenre ? 'border-emerald-500 bg-emerald-500 text-black font-bold shadow-[0_0_10px_#10b981]' : 'border-gray-800 bg-gray-900 text-gray-400 hover:border-gray-700'}`;
+                btn.innerText = g;
+                btn.onclick = () => { selectedGenre = g; updateGenreUI(); };
+                genreContainer.appendChild(btn);
+            });
+
+            const seedContainer = document.getElementById('seed-container');
+            seeds.forEach(seed => {
+                const div = document.createElement('div');
+                div.className = `p-2 rounded-xl border text-center cursor-pointer transition-all ${seed.id === selectedSeedId ? 'border-emerald-500 bg-emerald-950/20 shadow-[0_0_8px_rgba(16,185,129,0.1)]' : 'border-gray-800 bg-gray-900/50 hover:border-gray-700'}`;
+                div.innerHTML = `<p class="font-bold text-xs">${seed.name}</p>`;
+                div.onclick = () => { selectedSeedId = seed.id; updateSeedUI(); };
+                div.dataset.id = seed.id;
+                seedContainer.appendChild(div);
+            });
+
+            const contextContainer = document.getElementById('context-container');
+            contexts.forEach(ctx => {
+                const btn = document.createElement('button');
+                btn.className = `px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition-all ${ctx.name === selectedContextName ? 'border-emerald-400 bg-emerald-500/10 text-emerald-400' : 'border-gray-800 bg-gray-900 text-gray-400 hover:border-gray-700'}`;
+                btn.innerText = ctx.name;
+                btn.onclick = () => { selectedContextName = ctx.name; updateContextUI(); };
+                contextContainer.appendChild(btn);
+            });
+        }
+
+        function updateGenreUI() {
+            document.querySelectorAll('#genre-container > button').forEach(btn => {
+                btn.className = btn.innerText === selectedGenre ? 'px-3 py-1.5 rounded-lg border text-xs cursor-pointer transition-all border-emerald-500 bg-emerald-500 text-black font-bold shadow-[0_0_10px_#10b981]' : 'px-3 py-1.5 rounded-lg border text-xs cursor-pointer transition-all border-gray-800 bg-gray-900 text-gray-400 hover:border-gray-700';
+            });
+        }
+        function updateSeedUI() {
+            document.querySelectorAll('#seed-container > div').forEach(div => {
+                div.className = div.dataset.id === selectedSeedId ? 'p-2 rounded-xl border text-center cursor-pointer transition-all border-emerald-500 bg-emerald-950/20' : 'p-2 rounded-xl border text-center cursor-pointer transition-all border-gray-800 bg-gray-900/50 hover:border-gray-700';
+            });
+        }
+        function updateContextUI() {
+            document.querySelectorAll('#context-container > button').forEach(btn => {
+                btn.className = btn.innerText === selectedContextName ? 'px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition-all border-emerald-400 bg-emerald-500/10 text-emerald-400' : 'px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition-all border-gray-800 bg-gray-900 text-gray-400 hover:border-gray-700';
+            });
+        }
+
+        const slider = document.getElementById('energy-slider');
+        slider.oninput = function() {
+            document.getElementById('energy-val').innerText = `${this.value}% (${this.value < 35 ? '低能慵懶' : (this.value > 70 ? '高能炸裂' : '中等律動')})`;
+        };
+
+        document.getElementById('submit-btn').onclick = function() {
+            const currentEnergy = parseInt(slider.value);
+            const seedObj = seeds.find(s => s.id === selectedSeedId);
+            const contextObj = contexts.find(c => c.name === selectedContextName);
+            
+            const resultSec = document.getElementById('result-section');
+            const container = document.getElementById('playlist-container');
+            
+            container.innerHTML = '';
+            resultSec.classList.remove('hidden');
+            resultSec.scrollIntoView({ behavior: 'smooth' });
+
+            // 🎯 四維度打分機制
+            let scoredSongs = realSongsDatabase.map(song => {
+                let score = 0;
+                
+                // 變因 1：曲風匹配
+                if (song.genre === selectedGenre) score += 40;
+                
+                // 變因 2：種子歌手與語系
+                if (song.seed === selectedSeedId) {
+                    score += 50;
+                } else {
+                    const targetSongSeed = seeds.find(s => s.id === song.seed);
+                    if (targetSongSeed && targetSongSeed.lang === seedObj.lang) {
+                        score += 20;
+                    }
+                }
+                
+                // 變因 3：情境條件
+                if (song.context === selectedContextName) score += 30;
+                
+                // 變因 4：能量區間
+                if (currentEnergy >= song.energyMin && currentEnergy <= song.energyMax) {
+                    score += 25;
+                    let energyNorm = (song.bpm - 60) / 120 * 100;
+                    if (Math.abs(currentEnergy - energyNorm) < 20) score += 15;
+                } else {
+                    score -= 40; 
+                }
+                
+                return { ...song, finalScore: score };
+            });
+
+            // 隨機微調
+            scoredSongs.sort((a, b) => (b.finalScore + Math.random() * 2) - (a.finalScore + Math.random() * 2));
+
+            // 嚴格確保歌手不重複
+            let finalPlaylist = [];
+            let seenArtists = new Set();
+
+            for (let song of scoredSongs) {
+                if (!seenArtists.has(song.artist)) {
+                    finalPlaylist.push(song);
+                    seenArtists.add(song.artist);
+                }
+                if (finalPlaylist.length === 5) break;
+            }
+
+            // 200字聯動報告
+            let psychologicalAnalysis = `【四階層智慧漏斗報告】當前系統將【${selectedGenre}】設為核心主集合。${genrePsychology[selectedGenre]}。本次演算深度結合了【${seedObj.name}】的標誌性流派基因、並針對【${selectedContextName}】情境（${contextObj.desc}）進行環境加權。最為關鍵的是，你將能量控制閥精準定格在 ${currentEnergy}% 的波長上。此時，這四維度操縱變因在矩陣中發生了劇烈的物理碰撞，演算法即時打破死名單，為你篩選出了這份融合了種子美學、符合當前能量濾波，且 5 首歌曲真實存在、歌手絕對互不重複的專屬大作。任何一個選項的更動，都將引發特徵向量的全面洗牌。`;
+            
+            document.getElementById('result-analysis').innerText = psychologicalAnalysis;
+
+            // 漂亮渲染卡片
+            finalPlaylist.forEach((song, i) => {
+                const card = document.createElement('div');
+                card.className = 'flex justify-between items-center bg-gray-900/60 p-3.5 rounded-xl border border-gray-800 hover:border-emerald-500/40 hover:bg-gray-900 transition-all group';
+                card.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="text-xs font-bold text-emerald-400 font-mono w-4">#0${i+1}</span>
+                        <div>
+                            <p class="text-sm font-bold text-white group-hover:text-emerald-400 transition-colors">${song.title}</p>
+                            <p class="text-xs text-gray-400 mt-1">${song.artist} · <span class="text-emerald-500 font-medium">${song.genre}</span></p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[9px] bg-emerald-950/40 text-emerald-300 px-2 py-0.5 rounded-md border border-emerald-900/50 block mb-1">精準匹配</span>
+                        <span class="text-[9px] text-gray-500 block font-mono">真實BPM: ${song.bpm}</span>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        };
+
+        initUI();
+    </script>
+</body>
+</html>
